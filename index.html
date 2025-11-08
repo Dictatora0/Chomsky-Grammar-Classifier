@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chomsky 文法分类器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Helvetica Neue', 'Arial', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e8eef5 100%);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .input-label {
+            @apply block text-sm font-semibold text-gray-800 mb-3 tracking-wide;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .input-label-icon {
+            @apply inline-block w-5 h-5 text-indigo-600;
+        }
+
+        .input-field {
+            @apply block w-full px-4 py-3 bg-white border border-gray-300 rounded-xl shadow-md placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm transition-all duration-300 ease-in-out;
+        }
+
+        .input-field:hover:not(:focus) {
+            @apply border-indigo-300 shadow-lg;
+        }
+
+        .input-field.error {
+            @apply border-red-500 ring-2 ring-red-200;
+        }
+
+        .btn {
+            @apply w-full inline-flex justify-center py-2.5 px-4 border border-transparent shadow-md text-sm font-medium rounded-xl text-white transition-all duration-300 transform hover:scale-105 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-offset-2 mx-auto disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none;
+        }
+
+        .btn-primary {
+            @apply bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-500;
+            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%);
+        }
+
+        .btn-secondary {
+            @apply bg-gray-600 hover:bg-gray-700 focus:ring-gray-500;
+        }
+
+        .btn-danger {
+            @apply bg-red-600 hover:bg-red-700 focus:ring-red-500;
+        }
+
+        .spinner {
+            @apply inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .animate-fadeIn {
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .animate-slideIn {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .toast {
+            @apply fixed top-4 right-4 text-white px-6 py-3 rounded-xl shadow-2xl transform transition-all duration-300 z-50;
+            background: rgba(16, 185, 129, 0.95);
+            backdrop-filter: blur(8px);
+        }
+
+        .toast.show {
+            @apply translate-x-0 opacity-100;
+        }
+
+        .toast.hide {
+            @apply translate-x-full opacity-0;
+        }
+
+        .grammar-type-0 {
+            @apply bg-red-100 text-red-800 transition-colors duration-300;
+        }
+
+        .grammar-type-0:hover {
+            @apply bg-red-200;
+        }
+
+        .grammar-type-1 {
+            @apply bg-yellow-100 text-yellow-800 transition-colors duration-300;
+        }
+
+        .grammar-type-1:hover {
+            @apply bg-yellow-200;
+        }
+
+        .grammar-type-2 {
+            @apply bg-blue-100 text-blue-800 transition-colors duration-300;
+        }
+
+        .grammar-type-2:hover {
+            @apply bg-blue-200;
+        }
+
+        .grammar-type-3 {
+            @apply bg-green-100 text-green-800 transition-colors duration-300;
+        }
+
+        .grammar-type-3:hover {
+            @apply bg-green-200;
+        }
+
+        .card {
+            @apply bg-white rounded-xl shadow-lg transition-shadow duration-300;
+        }
+
+        .card:hover {
+            @apply shadow-2xl;
+        }
+
+        .input-box {
+            @apply p-5 rounded-xl shadow-md border border-indigo-100 transition-all duration-300;
+            background: linear-gradient(135deg, #ffffff 0%, #f0f4ff 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .input-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #4f46e5, transparent);
+            transition: left 0.5s;
+        }
+
+        .input-box:hover::before {
+            left: 100%;
+        }
+
+        .input-box:hover {
+            @apply shadow-lg border-indigo-200;
+            background: linear-gradient(135deg, #ffffff 0%, #e8f0ff 100%);
+            transform: translateY(-2px);
+        }
+
+        .input-box.group:focus-within {
+            @apply border-indigo-400 shadow-xl;
+            background: linear-gradient(135deg, #ffffff 0%, #dce7ff 100%);
+        }
+
+        .productions-highlight {
+            @apply border-l-4 border-indigo-500 pl-4 bg-gray-50;
+        }
+
+        h2.title {
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        @media (max-width: 640px) {
+            .input-field {
+                @apply w-full;
+            }
+            
+            body {
+                @apply px-2;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-5xl w-full space-y-8">
+            <div class="text-center animate-fadeIn">
+                <h2 class="title text-4xl font-extrabold text-gray-900 mb-4">
+                    Chomsky 文法分类器
+                </h2>
+                <p class="mt-2 text-sm text-gray-600 leading-6">
+                    输入文法，自动识别其 Chomsky 类型（0型/1型/2型/3型）
+                </p>
+            </div>
+
+            <div class="card p-8 space-y-6 animate-fadeIn">
+                <!-- Input Area -->
+                <div class="bg-gray-50 p-6 rounded-lg shadow-inner">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-3 border-b pb-2">文法输入</h3>
+                    <div class="space-y-5">
+                        <!-- 非终结符输入 -->
+                        <div class="input-box group">
+                            <label for="vn-input" class="input-label">
+                                <svg class="input-label-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/>
+                                </svg>
+                                <span>非终结符 V<sub>N</sub></span>
+                            </label>
+                            <div class="flex justify-center">
+                                <input type="text" id="vn-input" class="input-field text-base py-4 w-full max-w-3xl" 
+                                       placeholder="例如: S,NP,VP,Det,N,V (支持单字符和多字符，用逗号分隔)" aria-describedby="vn-help">
+                            </div>
+                            <div class="mt-3 p-2 bg-indigo-50 rounded-lg">
+                                <p id="vn-help" class="text-xs text-indigo-700 text-center leading-5">
+                                     <strong>用逗号分隔</strong> | 单字符: S,A,B | 多字符: NP,VP,Det
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- 开始符号输入 -->
+                        <div class="input-box group">
+                            <label for="start-symbol-input" class="input-label">
+                                <svg class="input-label-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                                </svg>
+                                <span>开始符号 S</span>
+                            </label>
+                            <div class="flex justify-center">
+                                <input type="text" id="start-symbol-input" class="input-field text-base py-4 w-full max-w-3xl" 
+                                       placeholder="例如: S 或 NP 或 Expr (必须是非终结符集合中的一员)" aria-describedby="start-help">
+                            </div>
+                            <div class="mt-3 p-2 bg-green-50 rounded-lg">
+                                <p id="start-help" class="text-xs text-green-700 text-center leading-5">
+                                     <strong>必须在 V<sub>N</sub> 中</strong> | 文法的起始符号
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- 产生式输入 -->
+                        <div class="input-box group">
+                            <label for="productions-input" class="input-label">
+                                <svg class="input-label-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                </svg>
+                                <span>产生式 P</span>
+                            </label>
+                            <textarea id="productions-input" rows="10" maxlength="10000" 
+                                      class="input-field resize-none w-full" 
+                                      placeholder="例如: S -> a A | b&#10;A -> c | ε&#10;&#10;符号间用空格分隔：&#10;NP -> Det N | Det Adj N&#10;&#10;使用 -> 或 ::= 作为产生符，ε 表示空串"
+                                      aria-describedby="productions-help"></textarea>
+                            <div class="mt-3 p-3 bg-blue-50 rounded-lg border border-blue-100">
+                                <p id="productions-help" class="text-xs text-blue-800 leading-5">
+                                    <span class="font-bold"> 规则：</span><br>
+                                    • 符号之间<strong>必须用空格</strong>分隔 (如 A → a B)<br>
+                                    • 使用 | 分隔同一左部的多个右部<br>
+                                    • 使用 → 或 ::= 作为产生符<br>
+                                    • ε 表示空串，只能单独出现
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap justify-center gap-2 mt-3">
+                                <button type="button" class="btn btn-secondary text-xs px-3 py-1" onclick="copySymbol('::=')">复制 ::=</button>
+                                <button type="button" class="btn btn-secondary text-xs px-3 py-1" onclick="copySymbol('->')">复制 →</button>
+                                <button type="button" class="btn btn-secondary text-xs px-3 py-1" onclick="copySymbol('ε')">复制 ε</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-4">
+                    <button id="classify-btn" class="btn btn-primary">
+                        <span id="classify-btn-text">开始分析</span>
+                    </button>
+                    <button id="example-btn" class="btn btn-secondary">加载示例</button>
+                    <button id="clear-btn" class="btn btn-danger">清空内容</button>
+                </div>
+            </div>
+
+            <!-- Output Area -->
+            <div id="result-container" class="card p-8 space-y-4 hidden" role="region" aria-live="polite">
+                <h3 class="text-xl font-bold text-gray-900 border-b pb-2">分析结果</h3>
+                <div>
+                    <h4 class="font-semibold text-gray-800">文法形式化表示:</h4>
+                    <p id="formal-representation"
+                        class="mt-1 p-3 bg-gray-100 rounded-md text-gray-700 font-mono text-sm break-all"></p>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-gray-800">产生式 P:</h4>
+                    <div id="productions-output"
+                        class="productions-highlight mt-1 p-3 rounded-md text-gray-700 font-mono text-sm space-y-1 max-h-60 overflow-y-auto"></div>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-gray-800">文法类型:</h4>
+                    <p id="grammar-type"
+                        class="mt-1 p-4 rounded-md text-lg font-bold text-center"></p>
+                    <p id="grammar-details" class="mt-2 text-sm text-gray-600 text-center"></p>
+                </div>
+            </div>
+
+            <!-- Error Area -->
+            <div id="error-container" class="bg-red-50 border border-red-200 p-4 rounded-xl shadow-lg hidden" role="alert" aria-live="assertive">
+                <h4 class="font-semibold text-red-800 mb-2">错误</h4>
+                <p id="error-message" class="text-red-700"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hide"></div>
+
+    <script>
+        // ============================================================================
+        // Constants
+        // ============================================================================
+        const EPSILON = 'ε';
+        const PRODUCTION_SEPARATORS = /\s*(::=|->)\s*/;
+        const RIGHT_SEPARATOR = '|';
+        const SYMBOL_SEPARATOR = /\s+/; // 符号之间用空格分隔
+        
+        const ERROR_MESSAGES = {
+            EMPTY_VN: "非终结符集合 V_N 不能为空",
+            EMPTY_START: "开始符号 S 不能为空",
+            START_NOT_IN_VN: "开始符号必须是非终结符集合中的一员",
+            EMPTY_PRODUCTIONS: "产生式集合 P 不能为空",
+            INVALID_PRODUCTION_FORMAT: "产生式格式错误",
+            EMPTY_LEFT: "产生式左侧不能为空",
+            EMPTY_RIGHT: "产生式右侧不能为空",
+            DUPLICATE_VN: "非终结符集合中存在重复符号",
+            INVALID_SYMBOL: "符号只能包含字母、数字和下划线",
+            UNUSED_NT: "非终结符 {symbol} 没有对应的产生式",
+            UNKNOWN_SYMBOL: "产生式中包含未定义的符号",
+            VN_VT_OVERLAP: "非终结符和终结符集合不能有重叠符号",
+            EPSILON_MIXED: "空串符号 ε 只能单独出现，不能与其他符号混合",
+        };
+
+        // ============================================================================
+        // State Management
+        // ============================================================================
+        const state = {
+            vn: new Set(),
+            vt: new Set(),
+            startSymbol: '',
+            productions: [],
+            isProcessing: false
+        };
+
+        // ============================================================================
+        // DOM Elements
+        // ============================================================================
+        let vnInput, startSymbolInput, productionsInput;
+        let classifyBtn, classifyBtnText, exampleBtn, clearBtn;
+        let resultContainer, formalRepresentation, productionsOutput, grammarType, grammarDetails;
+        let errorContainer, errorMessage;
+        let toast;
+
+        // ============================================================================
+        // Initialization
+        // ============================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeElements();
+            attachEventListeners();
+        });
+
+        function initializeElements() {
+            // Input elements
+            vnInput = document.getElementById('vn-input');
+            startSymbolInput = document.getElementById('start-symbol-input');
+            productionsInput = document.getElementById('productions-input');
+            
+            // Button elements
+            classifyBtn = document.getElementById('classify-btn');
+            classifyBtnText = document.getElementById('classify-btn-text');
+            exampleBtn = document.getElementById('example-btn');
+            clearBtn = document.getElementById('clear-btn');
+            
+            // Output elements
+            resultContainer = document.getElementById('result-container');
+            formalRepresentation = document.getElementById('formal-representation');
+            productionsOutput = document.getElementById('productions-output');
+            grammarType = document.getElementById('grammar-type');
+            grammarDetails = document.getElementById('grammar-details');
+            
+            // Error elements
+            errorContainer = document.getElementById('error-container');
+            errorMessage = document.getElementById('error-message');
+            
+            // Toast
+            toast = document.getElementById('toast');
+        }
+
+        function attachEventListeners() {
+            classifyBtn.addEventListener('click', handleClassify);
+            exampleBtn.addEventListener('click', loadExample);
+            clearBtn.addEventListener('click', clearInputs);
+            
+            // Real-time validation
+            vnInput.addEventListener('input', () => clearErrorHighlight(vnInput));
+            startSymbolInput.addEventListener('input', () => clearErrorHighlight(startSymbolInput));
+            productionsInput.addEventListener('input', () => clearErrorHighlight(productionsInput));
+        }
+
+        // ============================================================================
+        // Event Handlers
+        // ============================================================================
+        
+        /**
+         * Handle classification button click
+         */
+        async function handleClassify() {
+            if (state.isProcessing) return;
+            
+            hideResults();
+            hideError();
+            
+            try {
+                setLoading(true);
+                
+                // Parse and validate inputs
+                const { vn, vt, startSymbol, productions } = parseInputs();
+                validateInputs(vn, vt, startSymbol, productions);
+                
+                // Store in state
+                state.vn = vn;
+                state.vt = vt;
+                state.startSymbol = startSymbol;
+                state.productions = productions;
+                
+                // Classify grammar
+                const result = classifyGrammar(productions, vn, vt, startSymbol);
+                
+                // Display results
+                displayResults(result);
+                
+            } catch (error) {
+                displayError(error.message);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        /**
+         * Load example grammar
+         */
+        function loadExample() {
+            vnInput.value = 'S,NP,VP,Det,N,V';
+                startSymbolInput.value = 'S';
+            productionsInput.value = 'S -> NP VP\nNP -> Det N\nVP -> V NP\nDet -> the\nN -> cat | dog\nV -> chases';
+            hideResults();
+            hideError();
+            clearAllErrorHighlights();
+        }
+
+        /**
+         * Clear all inputs
+         */
+        function clearInputs() {
+                vnInput.value = '';
+                startSymbolInput.value = '';
+                productionsInput.value = '';
+            hideResults();
+            hideError();
+            clearAllErrorHighlights();
+        }
+
+        // ============================================================================
+        // Input Parsing (重构：支持多字符符号)
+        // ============================================================================
+        
+        /**
+         * Parse all inputs and extract grammar components
+         * @returns {Object} - { vn, vt, startSymbol, productions }
+         */
+        function parseInputs() {
+            // Parse non-terminals
+            const vnArray = vnInput.value
+                .split(',')
+                .map(s => s.trim())
+                .filter(Boolean);
+            
+            // Validate symbols
+            vnArray.forEach(symbol => {
+                if (!isValidSymbol(symbol)) {
+                    highlightError(vnInput);
+                    throw new Error(`${ERROR_MESSAGES.INVALID_SYMBOL}: "${symbol}"`);
+                }
+            });
+            
+            const vn = new Set(vnArray);
+            
+            // Check for duplicates
+            if (vnArray.length !== vn.size) {
+                highlightError(vnInput);
+                throw new Error(ERROR_MESSAGES.DUPLICATE_VN);
+            }
+            
+            // Parse start symbol
+            const startSymbol = startSymbolInput.value.trim();
+            if (startSymbol && !isValidSymbol(startSymbol)) {
+                highlightError(startSymbolInput);
+                throw new Error(`${ERROR_MESSAGES.INVALID_SYMBOL}: "${startSymbol}"`);
+            }
+            
+            // Parse productions
+            const rawProductions = productionsInput.value
+                .split('\n')
+                .map(line => line.trim())
+                .filter(Boolean);
+            
+            const productions = [];
+            const vt = new Set();
+            
+            rawProductions.forEach((line, index) => {
+                try {
+                    const parsed = parseProduction(line, vn, vt);
+                    productions.push(...parsed);
+                } catch (error) {
+                    highlightError(productionsInput);
+                    throw new Error(`第 ${index + 1} 行: ${error.message}`);
+                }
+            });
+            
+            return { vn, vt, startSymbol, productions };
+        }
+
+        /**
+         * Parse a single production line (重构：支持多字符符号)
+         * @param {String} line - Production line
+         * @param {Set} vn - Non-terminals set
+         * @param {Set} vt - Terminals set (to be updated)
+         * @returns {Array} - Array of production objects with symbol arrays
+         */
+        function parseProduction(line, vn, vt) {
+            const parts = line.split(PRODUCTION_SEPARATORS);
+            
+            if (parts.length !== 3) { // [left, separator, right]
+                throw new Error(`${ERROR_MESSAGES.INVALID_PRODUCTION_FORMAT}: "${line}"`);
+            }
+            
+            const leftStr = parts[0].trim();
+            const rightStr = parts[2].trim();
+            
+            if (!leftStr) {
+                throw new Error(`${ERROR_MESSAGES.EMPTY_LEFT}: "${line}"`);
+            }
+            
+            // Parse left side as symbol array
+            const left = leftStr.split(SYMBOL_SEPARATOR).filter(Boolean);
+            
+            // Validate left symbols
+            left.forEach(symbol => {
+                if (!isValidSymbol(symbol)) {
+                    throw new Error(`${ERROR_MESSAGES.INVALID_SYMBOL}: "${symbol}" in "${line}"`);
+                }
+            });
+            
+            // Parse right sides
+            const rights = rightStr.split(RIGHT_SEPARATOR).map(s => s.trim());
+            
+                    const productions = [];
+            
+            rights.forEach(rightStr => {
+                if (!rightStr) {
+                    throw new Error(`${ERROR_MESSAGES.EMPTY_RIGHT}: "${line}"`);
+                }
+                
+                // Parse right side as symbol array
+                const right = rightStr === EPSILON ? [EPSILON] : rightStr.split(SYMBOL_SEPARATOR).filter(Boolean);
+                
+                // Check if epsilon is mixed with other symbols
+                if (right.includes(EPSILON) && right.length > 1) {
+                    throw new Error(`${ERROR_MESSAGES.EPSILON_MIXED}: "${line}"`);
+                }
+                
+                // Validate right symbols
+                right.forEach(symbol => {
+                    if (symbol !== EPSILON && !isValidSymbol(symbol)) {
+                        throw new Error(`${ERROR_MESSAGES.INVALID_SYMBOL}: "${symbol}" in "${line}"`);
+                    }
+                });
+                
+                            productions.push({ left, right });
+
+                            // Extract terminals
+                extractTerminalsFromSymbols(left, vn, vt);
+                extractTerminalsFromSymbols(right, vn, vt);
+            });
+            
+            return productions;
+        }
+
+        /**
+         * Extract terminal symbols from symbol array
+         * @param {Array} symbols - Array of symbols
+         * @param {Set} vn - Non-terminals set
+         * @param {Set} vt - Terminals set (to be updated)
+         */
+        function extractTerminalsFromSymbols(symbols, vn, vt) {
+            symbols.forEach(symbol => {
+                if (symbol !== EPSILON && !vn.has(symbol)) {
+                    vt.add(symbol);
+                }
+            });
+        }
+
+        /**
+         * Check if symbol is valid (letters, numbers, underscore)
+         * @param {String} symbol - Symbol to validate
+         * @returns {Boolean}
+         */
+        function isValidSymbol(symbol) {
+            return /^[A-Za-z0-9_]+$/.test(symbol);
+        }
+
+        // ============================================================================
+        // Input Validation (增强版)
+        // ============================================================================
+        
+        /**
+         * Validate parsed inputs
+         * @param {Set} vn - Non-terminals set
+         * @param {Set} vt - Terminals set
+         * @param {String} startSymbol - Start symbol
+         * @param {Array} productions - Productions array
+         */
+        function validateInputs(vn, vt, startSymbol, productions) {
+            if (vn.size === 0) {
+                highlightError(vnInput);
+                throw new Error(ERROR_MESSAGES.EMPTY_VN);
+            }
+            
+            if (!startSymbol) {
+                highlightError(startSymbolInput);
+                throw new Error(ERROR_MESSAGES.EMPTY_START);
+            }
+            
+            if (!vn.has(startSymbol)) {
+                highlightError(startSymbolInput);
+                throw new Error(ERROR_MESSAGES.START_NOT_IN_VN);
+            }
+            
+            if (productions.length === 0) {
+                highlightError(productionsInput);
+                throw new Error(ERROR_MESSAGES.EMPTY_PRODUCTIONS);
+            }
+            
+            // Check if VN and VT are disjoint (no overlap)
+            const overlap = [];
+            vn.forEach(symbol => {
+                if (vt.has(symbol)) {
+                    overlap.push(symbol);
+                }
+            });
+            
+            if (overlap.length > 0) {
+                highlightError(vnInput);
+                highlightError(productionsInput);
+                throw new Error(`${ERROR_MESSAGES.VN_VT_OVERLAP}: ${overlap.join(', ')}`);
+            }
+            
+            // Check if all non-terminals have productions
+            const vnWithProductions = new Set();
+                productions.forEach(p => {
+                p.left.forEach(symbol => {
+                    if (vn.has(symbol)) {
+                        vnWithProductions.add(symbol);
+                    }
+                });
+            });
+            
+            vn.forEach(symbol => {
+                if (!vnWithProductions.has(symbol)) {
+                    highlightError(productionsInput);
+                    throw new Error(ERROR_MESSAGES.UNUSED_NT.replace('{symbol}', symbol));
+                }
+            });
+        }
+
+        // ============================================================================
+        // Grammar Classification (适配多字符符号)
+        // ============================================================================
+        
+        /**
+         * Classify grammar according to Chomsky hierarchy
+         * 
+         * @param {Array} productions - Productions array (with symbol arrays)
+         * @param {Set} vn - Non-terminals set
+         * @param {Set} vt - Terminals set
+         * @param {String} startSymbol - Start symbol
+         * @returns {Object} - { type: Number, description: String, details: String }
+         */
+        function classifyGrammar(productions, vn, vt, startSymbol) {
+            // Check if start symbol appears on RHS
+                const sOnRHS = productions.some(p => p.right.includes(startSymbol));
+            
+            // Check Type 3 (Regular Grammar)
+            const type3Result = checkType3(productions, vn, vt, startSymbol, sOnRHS);
+            if (type3Result.isType3) {
+                return {
+                    type: 3,
+                    description: 'Chomsky 3型文法（正则文法）',
+                    details: type3Result.details
+                };
+            }
+            
+            // Check Type 2 (Context-Free Grammar)
+            const type2Result = checkType2(productions, vn, startSymbol, sOnRHS);
+            if (type2Result.isType2) {
+                return {
+                    type: 2,
+                    description: 'Chomsky 2型文法（上下文无关文法）',
+                    details: type2Result.details
+                };
+            }
+            
+            // Check Type 1 (Context-Sensitive Grammar)
+            const type1Result = checkType1(productions, vn, startSymbol, sOnRHS);
+            if (type1Result.isType1) {
+                return {
+                    type: 1,
+                    description: 'Chomsky 1型文法（上下文相关文法）',
+                    details: type1Result.details
+                };
+            }
+            
+            // Type 0 (Unrestricted Grammar)
+            return {
+                type: 0,
+                description: 'Chomsky 0型文法（无限制文法）',
+                details: '产生式不满足1型/2型/3型的任何约束条件'
+            };
+        }
+
+        /**
+         * Check if grammar is Type 3 (Regular) - 支持多终结符串
+         * 正则文法标准形式：
+         * - 右线性：A → w | A → wB (w ∈ VT*)
+         * - 左线性：A → w | A → Bw (w ∈ VT*)
+         */
+        function checkType3(productions, vn, vt, startSymbol, sOnRHS) {
+            let hasRightLinear = false;
+            let hasLeftLinear = false;
+            let hasNonLinear = false;
+
+                for (const p of productions) {
+                    const { left, right } = p;
+                const isEpsilon = right.length === 1 && right[0] === EPSILON;
+                
+                // Left must be single non-terminal
+                if (left.length !== 1 || !vn.has(left[0])) {
+                    return { isType3: false };
+                }
+                
+                // Check epsilon production
+                if (isEpsilon) {
+                    // Only S -> ε is allowed, and S must not appear on RHS
+                    if (left[0] !== startSymbol || sOnRHS) {
+                        return { isType3: false };
+                    }
+                    continue;
+                }
+                
+                // Determine if this production is right-linear, left-linear, or neither
+                let isRightLinear = false;
+                let isLeftLinear = false;
+                
+                // Check if all symbols are terminals (A → w where w ∈ VT*)
+                const allTerminals = right.every(s => vt.has(s));
+                
+                if (allTerminals) {
+                    // A → w (both right and left linear)
+                    isRightLinear = true;
+                    isLeftLinear = true;
+                        } else {
+                    // Check right-linear: A → wB (w ∈ VT*, B ∈ VN)
+                    // right = [w1, w2, ..., wn, B] where wi ∈ VT, B ∈ VN
+                    if (right.length >= 1 && vn.has(right[right.length - 1])) {
+                        const prefix = right.slice(0, -1);
+                        if (prefix.length === 0 || prefix.every(s => vt.has(s))) {
+                            // A → B (prefix empty) or A → wB (prefix all terminals)
+                            isRightLinear = true;
+                        }
+                    }
+                    
+                    // Check left-linear: A → Bw (B ∈ VN, w ∈ VT*)
+                    // right = [B, w1, w2, ..., wn] where B ∈ VN, wi ∈ VT
+                    if (right.length >= 1 && vn.has(right[0])) {
+                        const suffix = right.slice(1);
+                        if (suffix.length === 0 || suffix.every(s => vt.has(s))) {
+                            // A → B (suffix empty) or A → Bw (suffix all terminals)
+                            isLeftLinear = true;
+                        }
+                    }
+                }
+                
+                if (!isRightLinear && !isLeftLinear) {
+                    hasNonLinear = true;
+                    break;
+                }
+                
+                // Track which types we've seen (excluding neutral productions)
+                if (isRightLinear && !isLeftLinear) {
+                    hasRightLinear = true;
+                }
+                if (isLeftLinear && !isRightLinear) {
+                    hasLeftLinear = true;
+                }
+            }
+            
+            // Cannot have non-linear productions
+            if (hasNonLinear) {
+                return { isType3: false };
+            }
+            
+            // Cannot mix left and right linear
+            if (hasRightLinear && hasLeftLinear) {
+                return { isType3: false };
+            }
+            
+            // Must be either right-linear or left-linear
+            if (hasRightLinear || hasLeftLinear) {
+                const linearType = hasRightLinear ? '右线性' : '左线性';
+                
+                // Check if using extended form (multi-terminal strings)
+                const hasMultiTerminal = productions.some(p => {
+                    const { right } = p;
+                    if (right.length === 1 && right[0] === EPSILON) return false;
+                    
+                    // Count consecutive terminals
+                    let termCount = 0;
+                    for (const sym of right) {
+                        if (vt.has(sym)) termCount++;
+                        else break;
+                    }
+                    return termCount > 1; // More than one terminal at start (right-linear)
+                });
+                
+                let details = `${linearType}正则文法`;
+                if (hasMultiTerminal) {
+                    details += '（扩展形式，支持多终结符串 w ∈ VT*，等价于标准Type 3）';
+                }
+                
+                return {
+                    isType3: true,
+                    details
+                };
+            }
+            
+            // All productions are neutral (A → w or A → B), default to regular
+            return {
+                isType3: true,
+                details: '正则文法'
+            };
+        }
+
+        /**
+         * Check if grammar is Type 2 (Context-Free) - 适配多字符符号
+         */
+        function checkType2(productions, vn, startSymbol, sOnRHS) {
+            let hasEpsilon = false;
+            
+            for (const p of productions) {
+                const { left, right } = p;
+                
+                // Left must be single non-terminal
+                if (left.length !== 1 || !vn.has(left[0])) {
+                    return { isType2: false };
+                }
+                
+                // Track epsilon productions
+                if (right.length === 1 && right[0] === EPSILON) {
+                    hasEpsilon = true;
+                }
+            }
+            
+            let details = '所有产生式形式为 A → α（A为单个非终结符）';
+            if (hasEpsilon) {
+                details += '，包含ε产生式';
+            }
+            
+            return {
+                isType2: true,
+                details
+            };
+        }
+
+        /**
+         * Check if grammar is Type 1 (Context-Sensitive) - 适配多字符符号
+         */
+        function checkType1(productions, vn, startSymbol, sOnRHS) {
+            for (const p of productions) {
+                const { left, right } = p;
+                const isEpsilon = right.length === 1 && right[0] === EPSILON;
+                
+                // Left must contain at least one non-terminal
+                const hasNonTerminal = left.some(symbol => vn.has(symbol));
+                if (!hasNonTerminal) {
+                    return { isType1: false };
+                }
+                
+                // Check length constraint: |left| <= |right|
+                const rightLen = isEpsilon ? 0 : right.length;
+                if (left.length > rightLen) {
+                    // Exception: S -> ε is allowed if S doesn't appear on RHS
+                    if (left.length === 1 && left[0] === startSymbol && isEpsilon && !sOnRHS) {
+                        continue;
+                    }
+                    return { isType1: false };
+                }
+            }
+            
+            return {
+                isType1: true,
+                details: '满足长度单调性约束：|α| ≤ |β|'
+            };
+        }
+
+        // ============================================================================
+        // Display Functions
+        // ============================================================================
+        
+        /**
+         * Display classification results
+         * @param {Object} result - Classification result
+         */
+        function displayResults(result) {
+            // Format formal representation
+            const vnStr = Array.from(state.vn).join(', ');
+            const vtStr = Array.from(state.vt).join(', ');
+            formalRepresentation.textContent = 
+                `G[${state.startSymbol}] = ({${vnStr}}, {${vtStr}}, P, ${state.startSymbol})`;
+            
+            // Format productions output (grouped by left side)
+            productionsOutput.innerHTML = '';
+            const productionMap = new Map();
+            
+            state.productions.forEach(p => {
+                const leftStr = p.left.join(' ');
+                const rightStr = p.right.join(' ');
+                
+                if (!productionMap.has(leftStr)) {
+                    productionMap.set(leftStr, []);
+                }
+                productionMap.get(leftStr).push(rightStr);
+            });
+            
+            productionMap.forEach((rights, left) => {
+                const div = document.createElement('div');
+                div.textContent = `${left} → ${rights.join(' | ')}`;
+                productionsOutput.appendChild(div);
+            });
+            
+            // Display grammar type with color coding
+            grammarType.textContent = result.description;
+            grammarType.className = `mt-1 p-4 rounded-md text-lg font-bold text-center grammar-type-${result.type}`;
+            
+            // Display details
+            grammarDetails.textContent = result.details;
+            
+            // Show result container with animation
+            resultContainer.classList.remove('hidden');
+            resultContainer.classList.add('animate-fadeIn');
+        }
+
+        /**
+         * Display error message
+         * @param {String} message - Error message
+         */
+        function displayError(message) {
+            errorMessage.textContent = message;
+            errorContainer.classList.remove('hidden');
+        }
+
+        /**
+         * Hide results
+         */
+        function hideResults() {
+            resultContainer.classList.add('hidden');
+            resultContainer.classList.remove('animate-fadeIn');
+        }
+
+        /**
+         * Hide error
+         */
+        function hideError() {
+            errorContainer.classList.add('hidden');
+        }
+
+        // ============================================================================
+        // UI Helper Functions
+        // ============================================================================
+        
+        /**
+         * Set loading state
+         * @param {Boolean} loading - Loading state
+         */
+        function setLoading(loading) {
+            state.isProcessing = loading;
+            classifyBtn.disabled = loading;
+            
+            if (loading) {
+                classifyBtnText.innerHTML = '<span class="spinner"></span>分析中...';
+            } else {
+                classifyBtnText.textContent = '开始分析';
+            }
+        }
+
+        /**
+         * Highlight input field with error
+         * @param {HTMLElement} element - Input element
+         */
+        function highlightError(element) {
+            element.classList.add('error');
+        }
+
+        /**
+         * Clear error highlight from input field
+         * @param {HTMLElement} element - Input element
+         */
+        function clearErrorHighlight(element) {
+            element.classList.remove('error');
+        }
+
+        /**
+         * Clear all error highlights
+         */
+        function clearAllErrorHighlights() {
+            [vnInput, startSymbolInput, productionsInput].forEach(clearErrorHighlight);
+        }
+
+        /**
+         * Show toast notification
+         * @param {String} message - Toast message
+         * @param {Number} duration - Display duration in ms
+         */
+        function showToast(message, duration = 2000) {
+            toast.textContent = message;
+            toast.classList.remove('hide');
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+                toast.classList.add('hide');
+            }, duration);
+        }
+
+        /**
+         * Copy symbol to clipboard
+         * @param {String} symbol - Symbol to copy
+         */
+        function copySymbol(symbol) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(symbol).then(() => {
+                    showToast(`已复制: ${symbol}`);
+                }).catch(() => {
+                    fallbackCopy(symbol);
+                });
+            } else {
+                fallbackCopy(symbol);
+            }
+        }
+
+        /**
+         * Fallback copy method for older browsers
+         * @param {String} text - Text to copy
+         */
+        function fallbackCopy(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            
+            try {
+                document.execCommand('copy');
+                showToast(`已复制: ${text}`);
+            } catch (err) {
+                alert(`已复制: ${text}`);
+            }
+            
+            document.body.removeChild(textarea);
+        }
+    </script>
+</body>
+
+</html>
